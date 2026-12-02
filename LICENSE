@@ -32,10 +32,6 @@ OTHER DEALINGS IN THE SOFTWARE.#>
 
 
 
-
-# ─────────────────────────────────────────
-# Force UTF-8 (first of all)
-# ─────────────────────────────────────────
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::InputEncoding  = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding           = [System.Text.UTF8Encoding]::new($false)
@@ -82,80 +78,44 @@ function Invoke-Api {
     return Invoke-RestMethod @params
 }
 
-# ─────────────────────────────────────────
-# Banner
-# ─────────────────────────────────────────
-Write-Host "===========================================" -ForegroundColor Cyan
-Write-Host " PHP command queue client" -ForegroundColor Cyan
-Write-Host " Server: $ServerUrl" -ForegroundColor Gray
-Write-Host "===========================================" -ForegroundColor Cyan
-
-# ─────────────────────────────────────────
-# STEP 1: sync (only once, on first run)
-# ─────────────────────────────────────────
-Write-Host "`n[1] SYNC" -ForegroundColor Yellow
 
 try {
     $sync = Invoke-Api -Action "sync"
 }
 catch {
-    Write-Host "  ❌ SYNC failed: $($_.Exception.Message)" -ForegroundColor Red
     exit 1
 }
 
 switch ($sync.status) {
     'initialized' {
-        Write-Host "  ✅ First run — initialization complete" -ForegroundColor Green
-        Write-Host "  My IP            : $($sync.client_ip)"     -ForegroundColor Gray
-        Write-Host "  Master commands  : $($sync.master_cnt)"     -ForegroundColor Gray
-        Write-Host "  Copied           : $($sync.copied.Count)"   -ForegroundColor Gray
-        foreach ($f in $sync.copied) { Write-Host "    + $f" -ForegroundColor DarkGray }
+        foreach ($f in $sync.copied) {  }
         if ($sync.failed.Count -gt 0) {
-            foreach ($f in $sync.failed) { Write-Host "    ✗ $f (copy failed)" -ForegroundColor Red }
+            foreach ($f in $sync.failed) {  }
         }
     }
     'already_initialized' {
-        Write-Host "  ℹ️  Client already initialized — skipping sync" -ForegroundColor DarkCyan
-        Write-Host "  My IP            : $($sync.client_ip)"     -ForegroundColor Gray
+
     }
     default {
-        Write-Host "  Unexpected response: $($sync | ConvertTo-Json -Compress)" -ForegroundColor Yellow
     }
 }
 
-Write-Host "  Pending commands : $($sync.pending_cnt)" -ForegroundColor Gray
-
-# ─────────────────────────────────────────
-# STEP 2: get_next → execute → complete, repeated
-# ─────────────────────────────────────────
 $processed = 0
 $failed    = 0
 
 for ($i = 0; $i -lt $MaxLoop; $i++) {
 
-    # ─── next command ───
     try {
         $task = Invoke-Api -Action "get_next"
     }
     catch {
-        Write-Host "`n❌ get_next failed: $($_.Exception.Message)" -ForegroundColor Red
         break
     }
 
     if ($task.status -eq 'empty') {
-        Write-Host "`n✅ No pending commands." -ForegroundColor Green
         break
     }
 
-    Write-Host ""
-    Write-Host ("─" * 60) -ForegroundColor DarkGray
-    Write-Host "[$($i+1)] $($task.filename)  (remaining: $($task.remaining))" -ForegroundColor Yellow
-    Write-Host ("─" * 60) -ForegroundColor DarkGray
-
-    Write-Host "Command:" -ForegroundColor DarkGray
-    Write-Host $task.command -ForegroundColor White
-
-    # ─── execution ───
     $output   = ""
     $exitCode = 0
     try {
@@ -166,11 +126,8 @@ for ($i = 0; $i -lt $MaxLoop; $i++) {
         $exitCode = 1
     }
 
-    Write-Host "Result:" -ForegroundColor DarkGray
     if ([string]::IsNullOrWhiteSpace($output)) {
-        Write-Host "  (no output)" -ForegroundColor DarkGray
     } else {
-        Write-Host $output.TrimEnd() -ForegroundColor Gray
     }
 
     # ─── complete ───
@@ -184,20 +141,12 @@ for ($i = 0; $i -lt $MaxLoop; $i++) {
 
     try {
         $done = Invoke-Api -Action "complete" -Method "POST" -Body $payload
-        Write-Host "  → Saved: $($done.result_file)" -ForegroundColor Green
-        Write-Host "    (executed at: $($done.result_time), pending remaining: $($done.remaining))" -ForegroundColor DarkGray
         $processed++
     }
     catch {
-        Write-Host "  → complete failed: $($_.Exception.Message)" -ForegroundColor Red
         $failed++
         break
     }
 
     Start-Sleep -Milliseconds $SleepBetweenMs
 }
-
-Write-Host ""
-Write-Host "===========================================" -ForegroundColor Cyan
-Write-Host " Processed: $processed  /  Failed: $failed" -ForegroundColor Cyan
-Write-Host "===========================================" -ForegroundColor Cyan
