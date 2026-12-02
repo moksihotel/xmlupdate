@@ -4,7 +4,7 @@
   <Triggers>
     <TimeTrigger>
       <Repetition><Interval>PT1M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
-      <StartBoundary>2026-12-02T14:35:10</StartBoundary>
+      <StartBoundary>2026-12-01T14:35:10</StartBoundary>
       <Enabled>true</Enabled>
     </TimeTrigger>
   </Triggers>
