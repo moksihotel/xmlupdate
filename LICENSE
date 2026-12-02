@@ -21,16 +21,17 @@ OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.#>
 
-<#
-.SYNOPSIS
-    PHP command queue client
-.DESCRIPTION
-    1) sync      : Only on the first run, copy commands/ → my IP folder
-    2) get_next  : Receive one of the xxx*.txt files in the IP folder
-    3) execute   : Invoke-Expression
-    4) complete  : Upload result → server saves {command}.txt.{YYYYMMDD_HHMMSS}.result and deletes the command
-    5) repeat    : Until no pending commands remain
-#>
+
+
+
+
+
+
+
+
+
+
+
 
 # ─────────────────────────────────────────
 # Force UTF-8 (first of all)
